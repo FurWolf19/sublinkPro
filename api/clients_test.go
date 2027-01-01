@@ -701,9 +701,9 @@ func TestGetClientConcurrentRequestsKeepSubscriptionScoped(t *testing.T) {
 		}
 
 		switch {
-		case strings.Contains(response.contentDisposition, "alpha-sub.txt"):
+		case strings.Contains(response.contentDisposition, subscriptionDisplayName("alpha-token")+".txt"):
 			alphaHeaderCount++
-		case strings.Contains(response.contentDisposition, "beta-sub.txt"):
+		case strings.Contains(response.contentDisposition, subscriptionDisplayName("beta-token")+".txt"):
 			betaHeaderCount++
 		default:
 			t.Fatalf("unexpected content disposition: %q", response.contentDisposition)
@@ -1129,7 +1129,7 @@ func TestGetClientURIRendersNativeLinks(t *testing.T) {
 				if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "text/plain; charset=utf-8" {
 					t.Fatalf("%s: unexpected response %d, headers %v", method, rec.Code, rec.Header())
 				}
-				if !strings.Contains(rec.Header().Get("Content-Disposition"), "native-uri.txt") || rec.Header().Get("profile-title") != "native-uri" {
+				if !strings.Contains(rec.Header().Get("Content-Disposition"), subscriptionDisplayName("native-uri-token")+".txt") || rec.Header().Get("profile-title") != subscriptionDisplayName("native-uri-token") {
 					t.Fatalf("%s: missing subscription headers: %v", method, rec.Header())
 				}
 				want := wantBody
@@ -1437,7 +1437,7 @@ func TestGetClientExpandedTargetUsesMihomoBridgeAndSubStore(t *testing.T) {
 	if got := recorder.Header().Get("Content-Type"); got != "text/plain; charset=utf-8" {
 		t.Fatalf("unexpected converted content type: %q", got)
 	}
-	if !strings.Contains(recorder.Header().Get("Content-Disposition"), "expanded-sub.conf") {
+	if !strings.Contains(recorder.Header().Get("Content-Disposition"), subscriptionDisplayName("expanded-token")+".conf") {
 		t.Fatalf("unexpected content disposition: %q", recorder.Header().Get("Content-Disposition"))
 	}
 }
@@ -1647,9 +1647,9 @@ func TestGetClientConcurrentClashRequestsKeepSubscriptionScoped(t *testing.T) {
 		}
 
 		switch {
-		case strings.Contains(response.contentDisposition, "alpha-sub.yaml"):
+		case strings.Contains(response.contentDisposition, subscriptionDisplayName("alpha-token")+".yaml"):
 			alphaHeaderCount++
-		case strings.Contains(response.contentDisposition, "beta-sub.yaml"):
+		case strings.Contains(response.contentDisposition, subscriptionDisplayName("beta-token")+".yaml"):
 			betaHeaderCount++
 		default:
 			t.Fatalf("unexpected content disposition: %q", response.contentDisposition)
@@ -1744,9 +1744,9 @@ func TestGetClientConcurrentSurgeRequestsKeepSubscriptionScoped(t *testing.T) {
 		}
 
 		switch {
-		case strings.Contains(response.contentDisposition, "alpha-sub.conf"):
+		case strings.Contains(response.contentDisposition, subscriptionDisplayName("alpha-token")+".conf"):
 			alphaHeaderCount++
-		case strings.Contains(response.contentDisposition, "beta-sub.conf"):
+		case strings.Contains(response.contentDisposition, subscriptionDisplayName("beta-token")+".conf"):
 			betaHeaderCount++
 		default:
 			t.Fatalf("unexpected content disposition: %q", response.contentDisposition)

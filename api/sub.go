@@ -395,7 +395,6 @@ func SubUpdate(c *gin.Context) {
 	// 更新节点
 	sub.Config = config
 	sub.Name = name
-	sub.CreateDate = time.Now().Format("2006-01-02 15:04:05")
 	sub.Nodes = []models.Node{}
 	if nodeIds != "" {
 		nodeNameSet := make(map[string]bool) // 按节点名称去重（Clash等客户端不支持重名节点）

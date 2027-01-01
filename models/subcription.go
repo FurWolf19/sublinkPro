@@ -27,50 +27,52 @@ func init() {
 }
 
 type Subcription struct {
-	DefaultMaxDevices     int `gorm:"default:0" json:"DefaultMaxDevices"`
-	ID                    int
-	Name                  string
-	Config                string    `gorm:"embedded"`
-	Nodes                 []Node    `gorm:"-" json:"-"`
-	SubLogs               []SubLogs `gorm:"foreignKey:SubcriptionID;"` // 一对多关系 约束父表被删除子表记录跟着删除
-	CreateDate            string
-	NodesWithSort         []NodeWithSort    `gorm:"-" json:"Nodes"`
-	Groups                []string          `gorm:"-" json:"-"`      // 内部使用，不返回给前端
-	GroupsWithSort        []GroupWithSort   `gorm:"-" json:"Groups"` // 订阅关联的分组列表（带Sort）
-	AirportsWithSort      []AirportWithSort `gorm:"-" json:"Airports"`
-	Scripts               []Script          `gorm:"-" json:"-"` // 内部使用
-	ScriptsWithSort       []ScriptWithSort  `gorm:"-" json:"Scripts"`
-	IPWhitelist           string            `json:"IPWhitelist"`                               //IP白名单
-	IPBlacklist           string            `json:"IPBlacklist"`                               //IP黑名单
-	DelayTime             int               `json:"DelayTime"`                                 // 最大延迟(ms)
-	MinSpeed              float64           `json:"MinSpeed"`                                  // 最小速度(MB/s)
-	CountryWhitelist      string            `json:"CountryWhitelist"`                          // 国家白名单（逗号分隔）
-	CountryBlacklist      string            `json:"CountryBlacklist"`                          // 国家黑名单（逗号分隔）
-	NodeNameRule          string            `json:"NodeNameRule"`                              // 节点命名规则模板
-	NodeNamePreprocess    string            `json:"NodeNamePreprocess"`                        // 原名预处理规则 (JSON数组)
-	NodeNameWhitelist     string            `json:"NodeNameWhitelist"`                         // 节点名称白名单 (JSON数组)
-	NodeNameBlacklist     string            `json:"NodeNameBlacklist"`                         // 节点名称黑名单 (JSON数组)
-	TagWhitelist          string            `json:"TagWhitelist"`                              // 标签白名单（逗号分隔）
-	TagBlacklist          string            `json:"TagBlacklist"`                              // 标签黑名单（逗号分隔）
-	ProtocolWhitelist     string            `json:"ProtocolWhitelist"`                         // 协议白名单（逗号分隔）
-	ProtocolBlacklist     string            `json:"ProtocolBlacklist"`                         // 协议黑名单（逗号分隔）
-	DeduplicationRule     string            `json:"DeduplicationRule"`                         // 去重规则配置(JSON)
-	RefreshUsageOnRequest bool              `gorm:"default:true" json:"RefreshUsageOnRequest"` // 获取订阅时是否实时刷新用量信息
-	UpdateInterval        int               `gorm:"default:0" json:"UpdateInterval"`           // 订阅客户端更新间隔（小时，0=使用默认值）
-	MaxFraudScore         int               `gorm:"default:0" json:"MaxFraudScore"`            // 最大欺诈评分（0=不限制）
-	OnlyResidential       bool              `gorm:"default:false" json:"OnlyResidential"`      // 仅住宅IP
-	OnlyNative            bool              `gorm:"default:false" json:"OnlyNative"`           // 仅原生IP
-	ResidentialType       string            `json:"ResidentialType"`                           // 住宅属性过滤: residential/datacenter/untested
-	IPType                string            `json:"IPType"`                                    // IP类型过滤: native/broadcast/untested
-	QualityStatus         string            `json:"QualityStatus"`
-	UnlockProvider        string            `json:"UnlockProvider"`
-	UnlockStatus          string            `json:"UnlockStatus"`
-	UnlockKeyword         string            `json:"UnlockKeyword"`
-	UnlockRules           string            `json:"UnlockRules"`
-	UnlockRuleMode        string            `json:"UnlockRuleMode"`
-	CreatedAt             time.Time         `json:"CreatedAt"`
-	UpdatedAt             time.Time         `json:"UpdatedAt"`
-	DeletedAt             gorm.DeletedAt    `gorm:"index" json:"DeletedAt"`
+	DefaultMaxDevices int `gorm:"default:0" json:"DefaultMaxDevices"`
+	ID                int
+	Name              string
+	Config            string    `gorm:"embedded"`
+	Nodes             []Node    `gorm:"-" json:"-"`
+	SubLogs           []SubLogs `gorm:"foreignKey:SubcriptionID;"` // 一对多关系 约束父表被删除子表记录跟着删除
+	CreateDate        string
+	NodesWithSort     []NodeWithSort    `gorm:"-" json:"Nodes"`
+	Groups            []string          `gorm:"-" json:"-"`      // 内部使用，不返回给前端
+	GroupsWithSort    []GroupWithSort   `gorm:"-" json:"Groups"` // 订阅关联的分组列表（带Sort）
+	AirportsWithSort  []AirportWithSort `gorm:"-" json:"Airports"`
+	// DefaultShareEnabled 是订阅列表用于展示默认分享状态的瞬时字段，不落库。
+	DefaultShareEnabled   *bool            `gorm:"-" json:"DefaultShareEnabled"`
+	Scripts               []Script         `gorm:"-" json:"-"` // 内部使用
+	ScriptsWithSort       []ScriptWithSort `gorm:"-" json:"Scripts"`
+	IPWhitelist           string           `json:"IPWhitelist"`                               //IP白名单
+	IPBlacklist           string           `json:"IPBlacklist"`                               //IP黑名单
+	DelayTime             int              `json:"DelayTime"`                                 // 最大延迟(ms)
+	MinSpeed              float64          `json:"MinSpeed"`                                  // 最小速度(MB/s)
+	CountryWhitelist      string           `json:"CountryWhitelist"`                          // 国家白名单（逗号分隔）
+	CountryBlacklist      string           `json:"CountryBlacklist"`                          // 国家黑名单（逗号分隔）
+	NodeNameRule          string           `json:"NodeNameRule"`                              // 节点命名规则模板
+	NodeNamePreprocess    string           `json:"NodeNamePreprocess"`                        // 原名预处理规则 (JSON数组)
+	NodeNameWhitelist     string           `json:"NodeNameWhitelist"`                         // 节点名称白名单 (JSON数组)
+	NodeNameBlacklist     string           `json:"NodeNameBlacklist"`                         // 节点名称黑名单 (JSON数组)
+	TagWhitelist          string           `json:"TagWhitelist"`                              // 标签白名单（逗号分隔）
+	TagBlacklist          string           `json:"TagBlacklist"`                              // 标签黑名单（逗号分隔）
+	ProtocolWhitelist     string           `json:"ProtocolWhitelist"`                         // 协议白名单（逗号分隔）
+	ProtocolBlacklist     string           `json:"ProtocolBlacklist"`                         // 协议黑名单（逗号分隔）
+	DeduplicationRule     string           `json:"DeduplicationRule"`                         // 去重规则配置(JSON)
+	RefreshUsageOnRequest bool             `gorm:"default:true" json:"RefreshUsageOnRequest"` // 获取订阅时是否实时刷新用量信息
+	UpdateInterval        int              `gorm:"default:0" json:"UpdateInterval"`           // 订阅客户端更新间隔（小时，0=使用默认值）
+	MaxFraudScore         int              `gorm:"default:0" json:"MaxFraudScore"`            // 最大欺诈评分（0=不限制）
+	OnlyResidential       bool             `gorm:"default:false" json:"OnlyResidential"`      // 仅住宅IP
+	OnlyNative            bool             `gorm:"default:false" json:"OnlyNative"`           // 仅原生IP
+	ResidentialType       string           `json:"ResidentialType"`                           // 住宅属性过滤: residential/datacenter/untested
+	IPType                string           `json:"IPType"`                                    // IP类型过滤: native/broadcast/untested
+	QualityStatus         string           `json:"QualityStatus"`
+	UnlockProvider        string           `json:"UnlockProvider"`
+	UnlockStatus          string           `json:"UnlockStatus"`
+	UnlockKeyword         string           `json:"UnlockKeyword"`
+	UnlockRules           string           `json:"UnlockRules"`
+	UnlockRuleMode        string           `json:"UnlockRuleMode"`
+	CreatedAt             time.Time        `json:"CreatedAt"`
+	UpdatedAt             time.Time        `json:"UpdatedAt"`
+	DeletedAt             gorm.DeletedAt   `gorm:"index" json:"DeletedAt"`
 }
 
 type GroupWithSort struct {
@@ -940,6 +942,26 @@ func batchLoadSubcriptionRelations(subs []Subcription) error {
 	for i, s := range subs {
 		subIDs[i] = s.ID
 		subIDMap[s.ID] = i
+	}
+
+	// 批量读取默认分享的启用状态，供订阅名称显示状态使用。
+	var defaultShares []SubscriptionShare
+	if err := database.DB.Where("subscription_id IN ? AND is_legacy = ?", subIDs, true).Order("id ASC").Find(&defaultShares).Error; err != nil {
+		return err
+	}
+	for i := range subs {
+		subs[i].DefaultShareEnabled = nil
+	}
+	seenDefaultShare := make(map[int]bool)
+	for _, share := range defaultShares {
+		if seenDefaultShare[share.SubscriptionID] {
+			continue
+		}
+		seenDefaultShare[share.SubscriptionID] = true
+		if index, ok := subIDMap[share.SubscriptionID]; ok {
+			enabled := share.Enabled
+			subs[index].DefaultShareEnabled = &enabled
+		}
 	}
 
 	// 1. 批量查询所有订阅的节点关联

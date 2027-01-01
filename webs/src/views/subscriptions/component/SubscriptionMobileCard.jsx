@@ -207,7 +207,7 @@ export default function SubscriptionMobileCard({
                     sx={{ cursor: 'pointer' }}
                   >
                     <Stack direction="row" spacing={1} alignItems="center" sx={{ flex: 1, minWidth: 0 }}>
-                      <Chip label={sub.Name} sx={[...getSubscriptionNameChipSx(theme), { minWidth: 0, flexShrink: 1 }]} />
+                      <Chip label={sub.Name} sx={[...getSubscriptionNameChipSx(theme, sub.DefaultShareEnabled === false), { minWidth: 0, flexShrink: 1 }]} />
                       {isSorting && (
                         <Chip
                           label={t('subscriptions.mobileCard.sorting')}

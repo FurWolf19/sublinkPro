@@ -88,7 +88,7 @@ export default function SubscriptionTable({
                   </IconButton>
                 </TableCell>
                 <TableCell>
-                  <Chip label={sub.Name} sx={getSubscriptionNameChipSx(theme)} />
+                  <Chip label={sub.Name} sx={getSubscriptionNameChipSx(theme, sub.DefaultShareEnabled === false)} />
                   {sortingSubId === sub.ID && <Chip label={t('subscriptions.table.sorting')} color="warning" size="small" sx={{ ml: 1 }} />}
                 </TableCell>
                 <TableCell>
