@@ -105,6 +105,23 @@ export function updateGlobalNodeProcessingConfig(data) {
   });
 }
 
+// 获取全局节点命名规则配置
+export function getGlobalNodeNamingConfig() {
+  return request({
+    url: '/v1/settings/global-node-naming',
+    method: 'get'
+  });
+}
+
+// 保存全局节点命名规则配置
+export function updateGlobalNodeNamingConfig(data) {
+  return request({
+    url: '/v1/settings/global-node-naming',
+    method: 'post',
+    data
+  });
+}
+
 export function getAISettings() {
   return request({
     url: '/v1/settings/ai-assistant',

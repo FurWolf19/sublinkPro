@@ -172,7 +172,21 @@ func prepareClientResponse(c *gin.Context, clientType, token string) (preparedCl
 		return buildSyntheticFallbackResponse(clientType, "无效的分享链接"), true
 	}
 
+	timeExpired := share.IsTimeExpired()
+	if share.Enabled && timeExpired {
+		// 请求触发即时改写：过期后把启用开关一并置为禁用，并刷新缓存。
+		if err := share.UpdateFields(map[string]any{"enabled": false}); err != nil {
+			utils.Warn("自动禁用过期分享失败 [%d]: %v", share.ID, err)
+		} else {
+			share.Enabled = false
+		}
+	}
 	if !share.Enabled {
+		if timeExpired {
+			utils.Warn("分享链接已过期并自动禁用: %d", share.ID)
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"code": "share_expired", "msg": "分享链接已过期"})
+			return preparedClientResponse{}, false
+		}
 		utils.Warn("分享链接已禁用: %d", share.ID)
 		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"code": "share_unavailable", "msg": "分享已失效或已禁用"})
 		return preparedClientResponse{}, false
@@ -404,7 +418,7 @@ func buildRenamedNodeLink(node models.Node, processedLinkName, nodeNameRule, lin
 }
 
 func buildClientNodeNamePlan(sub models.Subcription) models.NodeNamePlan {
-	return models.BuildNodeNamePlan(sub.Nodes, sub.NodeNamePreprocess, sub.NodeNameRule, protocol.GetProtocolFromLink)
+	return models.BuildEffectiveNodeNamePlan(&sub, protocol.GetProtocolFromLink)
 }
 
 func prepareRendererResponse(c *gin.Context, prepared preparedClientResponse) (resolvedPreparedResponse, bool) {

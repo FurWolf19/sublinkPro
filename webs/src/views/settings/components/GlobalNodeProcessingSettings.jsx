@@ -10,6 +10,9 @@ import Stack from '@mui/material/Stack';
 import Alert from '@mui/material/Alert';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
+import TextField from '@mui/material/TextField';
+import Switch from '@mui/material/Switch';
+import FormControlLabel from '@mui/material/FormControlLabel';
 
 // icons
 import SaveIcon from '@mui/icons-material/Save';
@@ -17,7 +20,7 @@ import TuneIcon from '@mui/icons-material/Tune';
 
 // project imports
 import { getProtocolUIMeta } from 'api/nodes';
-import { getGlobalNodeProcessingConfig, updateGlobalNodeProcessingConfig } from 'api/settings';
+import { getGlobalNodeProcessingConfig, updateGlobalNodeProcessingConfig, getGlobalNodeNamingConfig, updateGlobalNodeNamingConfig } from 'api/settings';
 import NodeNameFilter from 'components/NodeNameFilter';
 import NodeNamePreprocessor from 'components/NodeNamePreprocessor';
 import NodeProtocolFilter from 'components/NodeProtocolFilter';
@@ -34,6 +37,12 @@ export default function GlobalNodeProcessingSettings({ showMessage }) {
     protocolBlacklist: '',
     nodeNamePreprocess: ''
   });
+  const [naming, setNaming] = useState({
+    enabled: false,
+    nodeNameRule: '',
+    nodeNamePreprocess: ''
+  });
+  const [savingNaming, setSavingNaming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [protocolOptions, setProtocolOptions] = useState([
     'ss',
@@ -49,6 +58,7 @@ export default function GlobalNodeProcessingSettings({ showMessage }) {
 
   useEffect(() => {
     fetchConfig();
+    fetchNaming();
     getProtocolUIMeta()
       .then(({ data }) => {
         const registered = getRegisteredProtocolNames(data);
@@ -75,6 +85,35 @@ export default function GlobalNodeProcessingSettings({ showMessage }) {
     }
   };
 
+  const fetchNaming = async () => {
+    try {
+      const res = await getGlobalNodeNamingConfig();
+      if (res.data) {
+        setNaming({
+          enabled: Boolean(res.data.enabled),
+          nodeNameRule: res.data.nodeNameRule || '',
+          nodeNamePreprocess: res.data.nodeNamePreprocess || ''
+        });
+      }
+    } catch (error) {
+      console.error('获取全局节点命名配置失败:', error);
+    }
+  };
+
+  const handleSaveNaming = async () => {
+    setSavingNaming(true);
+    try {
+      await updateGlobalNodeNamingConfig(naming);
+      showMessage(t('globalNodeNaming.messages.saveSuccess'));
+      await fetchNaming();
+    } catch (error) {
+      console.error('保存全局节点命名配置失败:', error);
+      showMessage(error.message || t('globalNodeNaming.messages.saveFailed'), 'error');
+    } finally {
+      setSavingNaming(false);
+    }
+  };
+
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -92,6 +131,7 @@ export default function GlobalNodeProcessingSettings({ showMessage }) {
   };
 
   return (
+    <>
     <Card variant="outlined">
       <CardHeader
         avatar={<TuneIcon color="primary" />}
@@ -140,5 +180,44 @@ export default function GlobalNodeProcessingSettings({ showMessage }) {
         </Stack>
       </CardContent>
     </Card>
+    <Card variant="outlined" sx={{ mt: 3 }}>
+      <CardHeader
+        avatar={<TuneIcon color="primary" />}
+        title={t('globalNodeNaming.title')}
+        subheader={t('globalNodeNaming.subheader')}
+      />
+      <CardContent>
+        <Stack spacing={3}>
+          <Alert severity="info">
+            <Typography variant="body2">{t('globalNodeNaming.info')}</Typography>
+          </Alert>
+          <FormControlLabel
+            control={<Switch checked={naming.enabled} onChange={(e) => setNaming({ ...naming, enabled: e.target.checked })} />}
+            label={t('globalNodeNaming.enabled')}
+          />
+          <TextField
+            fullWidth
+            label={t('globalNodeNaming.ruleLabel')}
+            value={naming.nodeNameRule}
+            onChange={(e) => setNaming({ ...naming, nodeNameRule: e.target.value })}
+            placeholder={t('globalNodeNaming.rulePlaceholder')}
+            helperText={t('globalNodeNaming.ruleHelper')}
+            disabled={!naming.enabled}
+          />
+          <Box>
+            <NodeNamePreprocessor
+              value={naming.nodeNamePreprocess}
+              onChange={(val) => setNaming({ ...naming, nodeNamePreprocess: val })}
+            />
+          </Box>
+          <Stack direction="row" justifyContent="flex-end">
+            <Button variant="contained" startIcon={<SaveIcon />} onClick={handleSaveNaming} disabled={savingNaming}>
+              {savingNaming ? t('common.saving') : t('common.save')}
+            </Button>
+          </Stack>
+        </Stack>
+      </CardContent>
+    </Card>
+    </>
   );
 }

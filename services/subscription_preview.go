@@ -29,14 +29,15 @@ func PreviewSavedSubscription(subID int) (*models.PreviewResult, error) {
 
 	// 构建预览节点列表
 	previewNodes := make([]models.PreviewNode, 0, filteredCount)
-	nodeNamePlan := models.BuildNodeNamePlan(sub.Nodes, sub.NodeNamePreprocess, sub.NodeNameRule, utils.GetProtocolFromLink)
+	nodeNamePlan := models.BuildEffectiveNodeNamePlan(sub, utils.GetProtocolFromLink)
+	hasNamingRule := models.HasEffectiveNodeNaming(sub)
 
 	for idx, node := range sub.Nodes {
 		// 计算预览名称
 		previewName := node.EffectiveName()
 		previewLink := node.Link
 
-		if sub.NodeNameRule != "" {
+		if hasNamingRule {
 			previewName = nodeNamePlan.NodeNameAt(idx, node.ID)
 			previewLink = utils.RenameNodeLink(node.Link, previewName)
 		}

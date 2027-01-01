@@ -1882,3 +1882,35 @@ func TestGetClientDisabledShareReturnsForbiddenWithoutContent(t *testing.T) {
 		}
 	}
 }
+
+func TestGetClientUsesGlobalNamingRuleWhenSubscriptionHasNone(t *testing.T) {
+	setupClientsAPITestDB(t)
+	clashTemplatePath := writeTestClashTemplate(t)
+	surgeTemplatePath := writeTestSurgeTemplate(t)
+	createClientSubscriptionFixture(t, clashTemplatePath, surgeTemplatePath, "global-naming-sub", "global-naming-token", "Orig Node")
+
+	global := models.GlobalNodeNaming{Enabled: true, NodeNameRule: "GLOBAL-$LinkName"}
+	if err := global.Save(); err != nil {
+		t.Fatal(err)
+	}
+	rec := performClientRequest(t, http.MethodGet, "/c/?token=global-naming-token&client=clash")
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(body, "name: GLOBAL-Orig Node") {
+		t.Fatalf("expected global naming rule applied, got %d %q", rec.Code, body)
+	}
+
+	// 订阅自身规则优先于全局规则
+	sub, err := models.GetSubcriptionByID(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub.NodeNameRule = "SUB-$LinkName"
+	if err := sub.Update(); err != nil {
+		t.Fatal(err)
+	}
+	rec = performClientRequest(t, http.MethodGet, "/c/?token=global-naming-token&client=clash")
+	body = rec.Body.String()
+	if !strings.Contains(body, "name: SUB-Orig Node") || strings.Contains(body, "GLOBAL-Orig Node") {
+		t.Fatalf("expected subscription naming rule to take precedence, got %q", body)
+	}
+}

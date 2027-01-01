@@ -531,12 +531,11 @@ func GetDefaultShareForSubscription(subID int) (*SubscriptionShare, error) {
 	return nil, fmt.Errorf("该订阅没有可用的分享链接")
 }
 
-// IsExpired 检查分享是否已过期
-func (s *SubscriptionShare) IsExpired() bool {
-	if !s.Enabled {
-		return true
+// IsTimeExpired 只按过期策略判断是否到期，不看 Enabled 开关。
+func (s *SubscriptionShare) IsTimeExpired() bool {
+	if s == nil {
+		return false
 	}
-
 	switch s.ExpireType {
 	case ExpireTypeNever:
 		return false
@@ -554,6 +553,39 @@ func (s *SubscriptionShare) IsExpired() bool {
 	default:
 		return false
 	}
+}
+
+// IsExpired 检查分享是否已过期（含被手动禁用）
+func (s *SubscriptionShare) IsExpired() bool {
+	if !s.Enabled {
+		return true
+	}
+	return s.IsTimeExpired()
+}
+
+// DisableExpiredShares 扫描所有已启用且已到期的分享，将其启用开关置为 false 并刷新缓存。
+// 返回本次被自动禁用的分享数量。
+func DisableExpiredShares() (int, error) {
+	if database.DB == nil {
+		return 0, fmt.Errorf("数据库未初始化")
+	}
+	shares := subscriptionShareCache.GetAll()
+	disabled := 0
+	for i := range shares {
+		share := shares[i]
+		if !share.Enabled || !share.IsTimeExpired() {
+			continue
+		}
+		if err := share.UpdateFields(map[string]any{"enabled": false}); err != nil {
+			utils.Warn("自动禁用过期分享失败 [%d]: %v", share.ID, err)
+			continue
+		}
+		disabled++
+	}
+	if disabled > 0 {
+		utils.Info("自动禁用过期分享 %d 个", disabled)
+	}
+	return disabled, nil
 }
 
 // accessRecordWG 跟踪在飞的异步访问统计写入，便于测试拆库前与服务优雅关闭时等待其完成。

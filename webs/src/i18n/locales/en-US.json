@@ -3413,7 +3413,8 @@
       "expire": {
         "never": "Never expires",
         "days": "Expires in {{count}} days",
-        "datetime": "Specific time"
+        "datetime": "Specific time",
+        "expiredAutoDisabled": "Expired (auto-disabled)"
       },
       "confirm": {
         "deleteTitle": "Delete Share",
@@ -5021,5 +5022,19 @@
     "invalidUTF8": "This file is not valid UTF-8 text. Choose binary to upload its original bytes.",
     "emptyFile": "Binary files must not be empty.",
     "fileTooLarge": "Files must be at most 4 MiB."
+  }  ,
+  "globalNodeNaming": {
+    "title": "Global Node Naming Rule",
+    "subheader": "Used as fallback when a subscription has no naming rule of its own",
+    "info": "A subscription's own node naming rule or name preprocess takes priority; this global rule only applies when both are empty. Applies to share subscription output and previews.",
+    "enabled": "Enable global node naming rule",
+    "ruleLabel": "Node naming rule template (NodeNameRule)",
+    "rulePlaceholder": "e.g. [$Flag] $LinkCountryName - $LinkName",
+    "ruleHelper": "Same syntax as subscription-level naming rules; supports $Flag, $LinkCountryName, $Name, $LinkName and more",
+    "messages": {
+      "saveSuccess": "Global node naming rule saved",
+      "saveFailed": "Failed to save global node naming rule"
+    }
   }
+
 }

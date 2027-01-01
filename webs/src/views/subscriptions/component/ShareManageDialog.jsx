@@ -529,8 +529,22 @@ export default function ShareManageDialog({ open, subscription, onClose, onCopy,
     setSelectedShares((prev) => (prev.includes(shareId) ? prev.filter((id) => id !== shareId) : [...prev, shareId]));
   };
 
+  const isTimeExpired = (share) => {
+    if (share.expire_type === EXPIRE_TYPE_DAYS && share.expire_days > 0) {
+      const created = new Date(share.created_at);
+      const expireDate = new Date(created.getTime() + share.expire_days * 24 * 60 * 60 * 1000);
+      return new Date() > expireDate;
+    }
+    if (share.expire_type === EXPIRE_TYPE_DATETIME && share.expire_at) {
+      return new Date() > new Date(share.expire_at);
+    }
+    return false;
+  };
+
   const getExpireText = (share) => {
-    if (!share.enabled) return t('common.disabled');
+    if (!share.enabled) {
+      return isTimeExpired(share) ? t('subscriptions.share.expire.expiredAutoDisabled') : t('common.disabled');
+    }
     switch (share.expire_type) {
       case EXPIRE_TYPE_NEVER:
         return t('subscriptions.share.expire.never');

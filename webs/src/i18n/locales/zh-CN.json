@@ -3413,7 +3413,8 @@
       "expire": {
         "never": "永不过期",
         "days": "{{count}}天后过期",
-        "datetime": "指定时间"
+        "datetime": "指定时间",
+        "expiredAutoDisabled": "已过期（已自动禁用）"
       },
       "confirm": {
         "deleteTitle": "删除分享",
@@ -5022,4 +5023,19 @@
     "emptyFile": "二进制文件不能为空。",
     "fileTooLarge": "文件不能超过 4 MiB。"
   }
+  ,
+  "globalNodeNaming": {
+    "title": "全局节点命名规则",
+    "subheader": "订阅未单独设置命名规则时，默认套用这里的规则",
+    "info": "订阅自己的“节点命名规则”或“原名预处理”优先；两者都为空时，才会使用此处启用的全局命名规则。分享拉取、订阅预览都会生效。",
+    "enabled": "启用全局节点命名规则",
+    "ruleLabel": "节点命名规则模板（NodeNameRule）",
+    "rulePlaceholder": "例如：[$Flag] $LinkCountryName - $LinkName",
+    "ruleHelper": "语法与订阅级节点命名规则一致；支持 $Flag、$LinkCountryName、$Name、$LinkName 等变量",
+    "messages": {
+      "saveSuccess": "全局节点命名规则保存成功",
+      "saveFailed": "保存全局节点命名规则失败"
+    }
+  }
+
 }

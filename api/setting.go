@@ -117,3 +117,30 @@ func UpdateGlobalNodeProcessingConfig(c *gin.Context) {
 	}
 	utils.OkWithMsg(c, "保存成功")
 }
+
+// GetGlobalNodeNamingConfig 获取全局节点命名规则配置
+func GetGlobalNodeNamingConfig(c *gin.Context) {
+	settings, err := models.GetGlobalNodeNaming()
+	if err != nil {
+		utils.FailWithMsg(c, "读取全局节点命名配置失败: "+err.Error())
+		return
+	}
+	utils.OkDetailed(c, "获取成功", settings)
+}
+
+// UpdateGlobalNodeNamingConfig 更新全局节点命名规则配置
+func UpdateGlobalNodeNamingConfig(c *gin.Context) {
+	var req models.GlobalNodeNaming
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.FailWithMsg(c, "参数错误")
+		return
+	}
+	if !validateSubscriptionNodeNameRule(c, req.NodeNameRule) {
+		return
+	}
+	if err := req.Save(); err != nil {
+		utils.FailWithMsg(c, "保存全局节点命名配置失败: "+err.Error())
+		return
+	}
+	utils.OkWithMsg(c, "保存成功")
+}

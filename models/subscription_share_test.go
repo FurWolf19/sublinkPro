@@ -329,3 +329,71 @@ func TestSubscriptionShareAddPersistsDisabledState(t *testing.T) {
 		t.Fatal("cache still reports disabled share as enabled")
 	}
 }
+
+func TestDisableExpiredSharesFlipsEnabled(t *testing.T) {
+	setupSubscriptionShareTestDB(t)
+
+	past := time.Now().Add(-time.Hour)
+	expired := &SubscriptionShare{SubscriptionID: 1, Name: "expired", Token: "expired-token", Enabled: true,
+		ExpireType: ExpireTypeDateTime, ExpireAt: &past}
+	if err := expired.Add(); err != nil {
+		t.Fatal(err)
+	}
+	future := time.Now().Add(time.Hour)
+	active := &SubscriptionShare{SubscriptionID: 1, Name: "active", Token: "active-token", Enabled: true,
+		ExpireType: ExpireTypeDateTime, ExpireAt: &future}
+	if err := active.Add(); err != nil {
+		t.Fatal(err)
+	}
+	disabled, err := DisableExpiredShares()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if disabled != 1 {
+		t.Fatalf("expected 1 disabled share, got %d", disabled)
+	}
+	stored, err := GetSubscriptionShareByToken("expired-token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stored.Enabled {
+		t.Fatal("expired share should be auto-disabled")
+	}
+	storedActive, err := GetSubscriptionShareByToken("active-token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !storedActive.Enabled {
+		t.Fatal("active share must stay enabled")
+	}
+}
+
+func TestEffectiveNodeNamingUsesGlobalFallback(t *testing.T) {
+	setupSubscriptionShareTestDB(t)
+	if err := database.DB.AutoMigrate(&SystemSetting{}); err != nil {
+		t.Fatal(err)
+	}
+
+	sub := Subcription{Name: "naming-sub"}
+	global := GlobalNodeNaming{Enabled: true, NodeNameRule: "GLOBAL-$Name", NodeNamePreprocess: "[]"}
+	if err := global.Save(); err != nil {
+		t.Fatal(err)
+	}
+	rule, pre := EffectiveNodeNaming(&sub)
+	if rule != "GLOBAL-$Name" || pre != "[]" {
+		t.Fatalf("expected global fallback, got rule=%q pre=%q", rule, pre)
+	}
+	sub.NodeNameRule = "SUB-$Name"
+	rule, _ = EffectiveNodeNaming(&sub)
+	if rule != "SUB-$Name" {
+		t.Fatalf("subscription rule should take precedence, got %q", rule)
+	}
+	sub.NodeNameRule = ""
+	global.Enabled = false
+	if err := global.Save(); err != nil {
+		t.Fatal(err)
+	}
+	if HasEffectiveNodeNaming(&sub) {
+		t.Fatal("disabled global naming must not apply")
+	}
+}

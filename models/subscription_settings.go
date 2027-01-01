@@ -40,3 +40,56 @@ func (settings GlobalNodeProcessing) Save() error {
 func SetCrossAirportDedup(enabled bool) error {
 	return SetSetting(CrossAirportDedupSetting, strconv.FormatBool(enabled))
 }
+
+// GlobalNodeNaming 全局节点命名规则配置。
+// 订阅自己有 NodeNameRule 时优先使用订阅级规则；否则回退到这里的全局规则。
+type GlobalNodeNaming struct {
+	Enabled            bool   `json:"enabled"`
+	NodeNameRule       string `json:"nodeNameRule"`
+	NodeNamePreprocess string `json:"nodeNamePreprocess"`
+}
+
+const (
+	globalNodeNamingEnabledSetting    = "global_node_naming_enabled"
+	globalNodeNamingRuleSetting       = "global_node_naming_rule"
+	globalNodeNamingPreprocessSetting = "global_node_naming_preprocess"
+)
+
+func GetGlobalNodeNaming() (GlobalNodeNaming, error) {
+	values, err := GetSettings([]string{
+		globalNodeNamingEnabledSetting, globalNodeNamingRuleSetting, globalNodeNamingPreprocessSetting,
+	})
+	return GlobalNodeNaming{
+		Enabled:            values[globalNodeNamingEnabledSetting] == "true",
+		NodeNameRule:       values[globalNodeNamingRuleSetting],
+		NodeNamePreprocess: values[globalNodeNamingPreprocessSetting],
+	}, err
+}
+
+func (settings GlobalNodeNaming) Save() error {
+	enabled := "false"
+	if settings.Enabled {
+		enabled = "true"
+	}
+	return SetSettings([]SystemSetting{
+		{Key: globalNodeNamingEnabledSetting, Value: enabled},
+		{Key: globalNodeNamingRuleSetting, Value: settings.NodeNameRule},
+		{Key: globalNodeNamingPreprocessSetting, Value: settings.NodeNamePreprocess},
+	})
+}
+
+// EffectiveNodeNaming 返回订阅最终生效的节点命名规则：
+// 订阅自己的 NodeNameRule / NodeNamePreprocess 优先；订阅未配置时回退到已启用的全局规则。
+func EffectiveNodeNaming(sub *Subcription) (nodeNameRule string, nodeNamePreprocess string) {
+	if sub == nil {
+		return "", ""
+	}
+	if sub.NodeNameRule != "" || sub.NodeNamePreprocess != "" {
+		return sub.NodeNameRule, sub.NodeNamePreprocess
+	}
+	global, err := GetGlobalNodeNaming()
+	if err != nil || !global.Enabled {
+		return "", ""
+	}
+	return global.NodeNameRule, global.NodeNamePreprocess
+}

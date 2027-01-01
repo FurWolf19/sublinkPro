@@ -15,6 +15,9 @@ const (
 	JobIDLocalBackup = -104
 	JobIDS3Backup    = -105
 
+	// JobIDShareExpiry 分享过期自动禁用任务ID
+	JobIDShareExpiry = -106
+
 	// 预留区间 -100 ~ -199 用于未来系统任务
 	// 新增系统任务时按顺序递减分配ID
 )

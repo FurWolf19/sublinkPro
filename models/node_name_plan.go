@@ -100,6 +100,21 @@ func BuildNodeNamePlan(nodes []Node, nodeNamePreprocess string, nodeNameRule str
 	return plan
 }
 
+// BuildEffectiveNodeNamePlan 按订阅最终生效的命名规则（订阅优先，全局兜底）构建名称计划。
+func BuildEffectiveNodeNamePlan(sub *Subcription, protocolFromLink func(string) string) NodeNamePlan {
+	if sub == nil {
+		return NodeNamePlan{}
+	}
+	rule, preprocess := EffectiveNodeNaming(sub)
+	return BuildNodeNamePlan(sub.Nodes, preprocess, rule, protocolFromLink)
+}
+
+// HasEffectiveNodeNaming 判断订阅是否存在实际生效的命名规则（订阅级或全局）。
+func HasEffectiveNodeNaming(sub *Subcription) bool {
+	rule, preprocess := EffectiveNodeNaming(sub)
+	return rule != "" || preprocess != ""
+}
+
 // BuildNodeExportName renders one node name with the current rename variables.
 func BuildNodeExportName(node Node, processedLinkName string, nodeNameRule string, protocolName string, index int, duplicateIndex int) string {
 	rule, _ := compileNodeNameRule(nodeNameRule)

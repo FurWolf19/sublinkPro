@@ -38,6 +38,10 @@ func Settings(r *gin.Engine) {
 		SettingsGroup.GET("/global-node-processing", api.GetGlobalNodeProcessingConfig)
 		SettingsGroup.POST("/global-node-processing", middlewares.DemoModeRestrict, api.UpdateGlobalNodeProcessingConfig)
 
+		// 全局节点命名规则配置
+		SettingsGroup.GET("/global-node-naming", api.GetGlobalNodeNamingConfig)
+		SettingsGroup.POST("/global-node-naming", middlewares.DemoModeRestrict, api.UpdateGlobalNodeNamingConfig)
+
 		// AI 助手设置
 		SettingsGroup.GET("/ai-assistant", middlewares.DemoModeRestrict, api.UserGetAISettings)
 		SettingsGroup.POST("/ai-assistant/models", middlewares.DemoModeRestrict, api.UserListAIModels)
