@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math/rand/v2"
 	"slices"
 	"sort"
 	"strings"
@@ -59,6 +60,7 @@ type Subcription struct {
 	DeduplicationRule     string           `json:"DeduplicationRule"`                         // 去重规则配置(JSON)
 	RefreshUsageOnRequest bool             `gorm:"default:true" json:"RefreshUsageOnRequest"` // 获取订阅时是否实时刷新用量信息
 	UpdateInterval        int              `gorm:"default:0" json:"UpdateInterval"`           // 订阅客户端更新间隔（小时，0=使用默认值）
+	ShuffleNodes          bool             `gorm:"default:true" json:"ShuffleNodes"`          // 拉取订阅时是否随机打乱节点顺序
 	MaxFraudScore         int              `gorm:"default:0" json:"MaxFraudScore"`            // 最大欺诈评分（0=不限制）
 	OnlyResidential       bool             `gorm:"default:false" json:"OnlyResidential"`      // 仅住宅IP
 	OnlyNative            bool             `gorm:"default:false" json:"OnlyNative"`           // 仅原生IP
@@ -291,6 +293,7 @@ func (sub *Subcription) updateFields() map[string]any {
 		"deduplication_rule":       sub.DeduplicationRule,
 		"refresh_usage_on_request": sub.RefreshUsageOnRequest,
 		"update_interval":          sub.UpdateInterval,
+		"shuffle_nodes":            sub.ShuffleNodes,
 		"max_fraud_score":          sub.MaxFraudScore,
 		"only_residential":         sub.OnlyResidential,
 		"only_native":              sub.OnlyNative,
@@ -858,6 +861,13 @@ func (sub *Subcription) GetSub(clientType string) error {
 
 	// 执行节点过滤脚本
 	sub.Nodes = sub.ApplyNodeFilterScripts(sub.Nodes, scriptsWithSort, clientType)
+
+	// 在所有节点选择、过滤和脚本处理完成后再打乱，确保每次客户端拉取都能分散不同机场的节点。
+	if sub.ShuffleNodes && len(sub.Nodes) > 1 {
+		rand.Shuffle(len(sub.Nodes), func(i, j int) {
+			sub.Nodes[i], sub.Nodes[j] = sub.Nodes[j], sub.Nodes[i]
+		})
+	}
 
 	return nil
 }

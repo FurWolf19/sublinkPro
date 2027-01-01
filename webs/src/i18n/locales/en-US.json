@@ -3551,6 +3551,7 @@
         "replaceHost": "Replace Server Address with Host",
         "replaceHostTooltip": "Replace node server address with the corresponding IP address based on system Host configuration",
         "realtimeUsage": "Real-time Usage",
+        "shuffleNodes": "Shuffle node order",
         "realtimeUsageTooltip": "When enabled, it will fetch the latest usage info (traffic, expiration time, etc.) in real time upon every subscription link access, which increases response time; when disabled, it uses cached data for faster response."
       },
       "nodeSelection": {

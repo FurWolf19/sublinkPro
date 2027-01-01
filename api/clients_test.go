@@ -107,6 +107,7 @@ func createClientSubscriptionFixture(t *testing.T, clashTemplatePath, surgeTempl
 		Name:                  subName,
 		Config:                `{"clash":"` + clashTemplatePath + `","surge":"` + surgeTemplatePath + `"}`,
 		RefreshUsageOnRequest: false,
+		ShuffleNodes:          false,
 	}
 	if err := sub.Add(); err != nil {
 		t.Fatalf("add subscription %s: %v", subName, err)
@@ -1076,6 +1077,10 @@ func TestGetClientURIRendersNativeLinks(t *testing.T) {
 	sub := models.Subcription{Name: "native-uri", NodeNameRule: "renamed-$Index"}
 	if err := sub.Add(); err != nil {
 		t.Fatalf("add subscription: %v", err)
+	}
+	sub.ShuffleNodes = false
+	if err := sub.Update(); err != nil {
+		t.Fatalf("disable shuffle for deterministic fixture: %v", err)
 	}
 	const rawVLESS = "vless://1a2b3c4d-1234-1234-1234-1234567890ab@example.com:443?alpn=h2,http/1.1&futureOption=a%2Fb"
 	const rawOther = "future-proxy://secret@example.com:1234?mode=a,b#original"

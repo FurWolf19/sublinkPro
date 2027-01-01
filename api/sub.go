@@ -185,6 +185,7 @@ func SubAdd(c *gin.Context) {
 	refreshUsageOnRequestStr := c.PostForm("RefreshUsageOnRequest")
 	refreshUsageOnRequest := refreshUsageOnRequestStr != "false" // 默认为 true
 	updateInterval := parseSubscriptionUpdateInterval(c.PostForm("UpdateInterval"))
+	shuffleNodes := c.PostForm("ShuffleNodes") != "false"
 	maxFraudScoreStr := c.PostForm("MaxFraudScore")
 	maxFraudScore, _ := strconv.Atoi(maxFraudScoreStr)
 	onlyResidential := c.PostForm("OnlyResidential") == "true"
@@ -279,6 +280,7 @@ func SubAdd(c *gin.Context) {
 	sub.DeduplicationRule = deduplicationRule
 	sub.RefreshUsageOnRequest = refreshUsageOnRequest
 	sub.UpdateInterval = updateInterval
+	sub.ShuffleNodes = shuffleNodes
 	sub.MaxFraudScore = maxFraudScore
 	sub.OnlyResidential = residentialType == "residential"
 	sub.OnlyNative = ipType == "native"
@@ -337,6 +339,7 @@ func SubUpdate(c *gin.Context) {
 	refreshUsageOnRequestStr := c.PostForm("RefreshUsageOnRequest")
 	refreshUsageOnRequest := refreshUsageOnRequestStr != "false" // 默认为 true
 	updateInterval := parseSubscriptionUpdateInterval(c.PostForm("UpdateInterval"))
+	shuffleNodes := c.PostForm("ShuffleNodes") != "false"
 	maxFraudScoreStr := c.PostForm("MaxFraudScore")
 	maxFraudScore, _ := strconv.Atoi(maxFraudScoreStr)
 	onlyResidential := c.PostForm("OnlyResidential") == "true"
@@ -440,6 +443,7 @@ func SubUpdate(c *gin.Context) {
 	sub.DeduplicationRule = deduplicationRule
 	sub.RefreshUsageOnRequest = refreshUsageOnRequest
 	sub.UpdateInterval = updateInterval
+	sub.ShuffleNodes = shuffleNodes
 	sub.MaxFraudScore = maxFraudScore
 	sub.OnlyResidential = residentialType == "residential"
 	sub.OnlyNative = ipType == "native"

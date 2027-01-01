@@ -556,6 +556,15 @@ export default function SubscriptionFormDialog({
                       label={t('subscriptions.form.basic.realtimeUsage')}
                     />
                   </Tooltip>
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={formData.shuffleNodes !== false}
+                        onChange={(e) => setFormData({ ...formData, shuffleNodes: e.target.checked })}
+                      />
+                    }
+                    label={t('subscriptions.form.basic.shuffleNodes')}
+                  />
                 </Stack>
               </Stack>
             </AccordionDetails>
