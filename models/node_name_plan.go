@@ -50,6 +50,12 @@ func BuildNodeNamePlan(nodes []Node, nodeNamePreprocess string, nodeNameRule str
 		plan.SplitNames[nodeIndex] = make([]string, len(links))
 		if rule.empty() {
 			name := node.EffectiveName()
+			if nodeNamePreprocess != "" {
+				processed := utils.PreprocessNodeName(nodeNamePreprocess, node.LinkName)
+				if processed != "" {
+					name = processed
+				}
+			}
 			for linkIndex := range links {
 				plan.setName(nodeIndex, linkIndex, node.ID, name)
 			}

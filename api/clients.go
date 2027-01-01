@@ -2,6 +2,8 @@ package api
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -52,6 +54,7 @@ type preparedClientResponse struct {
 	Mode             clientResponseMode
 	Subscription     models.Subcription
 	SubName          string
+	DisplayName      string
 	ShareID          int
 	DeviceLimited    bool
 	FallbackName     string
@@ -61,6 +64,7 @@ type preparedClientResponse struct {
 type resolvedPreparedResponse struct {
 	Subscription models.Subcription
 	SubName      string
+	DisplayName  string
 }
 
 type mihomoBridgeOutput struct {
@@ -131,6 +135,11 @@ func resolvedSubscriptionNameOrWriteError(c *gin.Context) (string, bool) {
 	return subName, true
 }
 
+func subscriptionDisplayName(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return strings.ToUpper(hex.EncodeToString(sum[:])[:8])
+}
+
 func GetClient(c *gin.Context) {
 	c.Header("Cache-Control", "private, no-store")
 	// 获取协议头
@@ -150,6 +159,9 @@ func GetClient(c *gin.Context) {
 		testGetClientAfterResolveSubscriptionNameHook(c)
 	}
 	c.Set("shareID", prepared.ShareID)
+	if prepared.ShareID > 0 && prepared.Mode == clientResponseNormal && prepared.DisplayName == "" {
+		prepared.DisplayName = subscriptionDisplayName(strings.ToLower(token))
+	}
 	if prepared.ShareID > 0 && prepared.Mode == clientResponseNormal {
 		if prepared.DeviceLimited {
 			dispatchDeviceCheckedResponse(c, prepared, strings.ToLower(token))
@@ -387,6 +399,10 @@ func buildPreparedResponseFromSubscription(sub models.Subcription, clientType st
 func applyPreparedResponseMode(prepared preparedClientResponse) resolvedPreparedResponse {
 	sub := prepared.Subscription
 	subName := prepared.SubName
+	displayName := prepared.DisplayName
+	if displayName == "" {
+		displayName = subName
+	}
 
 	switch prepared.Mode {
 	case clientResponseSyntheticFallback:
@@ -395,12 +411,14 @@ func applyPreparedResponseMode(prepared preparedClientResponse) resolvedPrepared
 		if prepared.FallbackIdentity == fallbackIdentitySyntheticEnvelope {
 			sub.Name = prepared.FallbackName
 			subName = prepared.FallbackName
+			displayName = prepared.FallbackName
 		}
 	}
 
 	return resolvedPreparedResponse{
 		Subscription: sub,
 		SubName:      subName,
+		DisplayName:  displayName,
 	}
 }
 
@@ -430,7 +448,7 @@ func prepareRendererResponse(c *gin.Context, prepared preparedClientResponse) (r
 	c.Writer.Header().Set("subscription-userinfo", getSubscriptionUsage(sub.Nodes))
 	if prepared.ClientType == "clash" || prepared.ClientType == "uri" {
 		c.Writer.Header().Set("profile-update-interval", strconv.Itoa(resolveSubscriptionUpdateIntervalHours(sub.UpdateInterval)))
-		c.Writer.Header().Set("profile-title", url.QueryEscape(resolved.SubName))
+		c.Writer.Header().Set("profile-title", url.QueryEscape(resolved.DisplayName))
 	}
 	c.Set("subname", resolved.SubName)
 	if c.Request.Method == "HEAD" {
@@ -498,7 +516,7 @@ func GetV2ray(c *gin.Context) {
 func renderPreparedLinkSubscription(c *gin.Context, prepared preparedClientResponse) {
 	resolved, shouldWriteBody := prepareRendererResponse(c, prepared)
 	plainURI := prepared.ClientType == "uri"
-	c.Header("Content-Disposition", "inline; filename*=utf-8''"+url.QueryEscape(resolved.SubName+".txt"))
+	c.Header("Content-Disposition", "inline; filename*=utf-8''"+url.QueryEscape(resolved.DisplayName+".txt"))
 	contentType := "text/html; charset=utf-8"
 	if plainURI {
 		contentType = "text/plain; charset=utf-8"
@@ -638,8 +656,7 @@ func renderPreparedClash(c *gin.Context, prepared preparedClientResponse) {
 		return
 	}
 	resolved := bridge.Resolved
-	subName := resolved.SubName
-	filename := fmt.Sprintf("%s.yaml", subName)
+	filename := fmt.Sprintf("%s.yaml", resolved.DisplayName)
 	encodedFilename := url.QueryEscape(filename)
 	c.Writer.Header().Set("Content-Disposition", "inline; filename*=utf-8''"+encodedFilename)
 	c.Writer.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -877,7 +894,7 @@ func renderPreparedConvertedClient(c *gin.Context, prepared preparedClientRespon
 	if !ok {
 		return
 	}
-	filename := fmt.Sprintf("%s.%s", bridge.Resolved.SubName, extensionForConvertedClient(prepared.ClientType))
+	filename := fmt.Sprintf("%s.%s", bridge.Resolved.DisplayName, extensionForConvertedClient(prepared.ClientType))
 	c.Writer.Header().Set("Content-Disposition", "inline; filename*=utf-8''"+url.QueryEscape(filename))
 	if !shouldWriteBody {
 		return
@@ -938,8 +955,7 @@ func GetSurge(c *gin.Context) {
 
 func renderPreparedSurge(c *gin.Context, prepared preparedClientResponse) {
 	resolved, shouldWriteBody := prepareRendererResponse(c, prepared)
-	subName := resolved.SubName
-	filename := fmt.Sprintf("%s.conf", subName)
+	filename := fmt.Sprintf("%s.conf", resolved.DisplayName)
 	encodedFilename := url.QueryEscape(filename)
 	c.Writer.Header().Set("Content-Disposition", "inline; filename*=utf-8''"+encodedFilename)
 	c.Writer.Header().Set("Content-Type", "text/plain; charset=utf-8")
