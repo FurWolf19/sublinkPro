@@ -442,3 +442,31 @@ func TestShareUpdatePreservesOmittedFieldsAndExplicitZero(t *testing.T) {
 		t.Fatalf("batch without selected changes wrote the share: %+v", share)
 	}
 }
+
+func TestShareBatchAddDisabledPersistsAndBlocksPull(t *testing.T) {
+	setupClientsAPITestDB(t)
+	sub := models.Subcription{Name: "batch-disabled"}
+	if err := sub.Add(); err != nil {
+		t.Fatal(err)
+	}
+	w := callShareJSON(t, ShareBatchAdd, "/api/v1/shares/batch-add", gin.H{
+		"subscription_id": sub.ID,
+		"base_name":       "off",
+		"count":           1,
+		"enabled":         false,
+	})
+	if w.Code != http.StatusOK {
+		t.Fatalf("batch add: %d %s", w.Code, w.Body.String())
+	}
+	shares := models.GetSharesBySubscriptionID(sub.ID)
+	if len(shares) != 1 {
+		t.Fatalf("expected 1 share, got %d", len(shares))
+	}
+	if shares[0].Enabled {
+		t.Fatal("batch-added share with enabled=false was stored as enabled")
+	}
+	recorder := performClientRequest(t, http.MethodGet, "/c/?token="+shares[0].Token+"&client=clash")
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for batch-added disabled share, got %d body=%q", recorder.Code, recorder.Body.String())
+	}
+}

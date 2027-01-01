@@ -172,19 +172,15 @@ func prepareClientResponse(c *gin.Context, clientType, token string) (preparedCl
 		return buildSyntheticFallbackResponse(clientType, "无效的分享链接"), true
 	}
 
+	if !share.Enabled {
+		utils.Warn("分享链接已禁用: %d", share.ID)
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"code": "share_unavailable", "msg": "分享已失效或已禁用"})
+		return preparedClientResponse{}, false
+	}
 	if share.IsExpired() {
 		utils.Warn("分享链接已过期")
-		if share.MaxDevices > 0 {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"code": "share_unavailable", "msg": "分享已失效或已禁用"})
-			return preparedClientResponse{}, false
-		}
-		var expiredSub models.Subcription
-		expiredSub.ID = share.SubscriptionID
-		if err := expiredSub.Find(); err != nil {
-			utils.Warn("过期分享关联订阅不存在: %d", share.SubscriptionID)
-			return buildSyntheticFallbackResponse(clientType, "订阅不存在"), true
-		}
-		return buildPreparedExpiredShareResponse(expiredSub, clientType, "订阅已过期", share.ID)
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"code": "share_expired", "msg": "分享链接已过期"})
+		return preparedClientResponse{}, false
 	}
 
 	var sub models.Subcription
@@ -372,17 +368,6 @@ func buildPreparedResponseFromSubscription(sub models.Subcription, clientType st
 		ShareID:          shareID,
 		FallbackIdentity: fallbackIdentityOriginalEnvelope,
 	}, true
-}
-
-func buildPreparedExpiredShareResponse(sub models.Subcription, clientType, message string, shareID int) (preparedClientResponse, bool) {
-	prepared, ok := buildPreparedResponseFromSubscription(sub, clientType, shareID)
-	if !ok {
-		return preparedClientResponse{}, false
-	}
-	prepared.Mode = clientResponseSyntheticFallback
-	prepared.FallbackName = message
-	prepared.FallbackIdentity = fallbackIdentityOriginalEnvelope
-	return prepared, true
 }
 
 func applyPreparedResponseMode(prepared preparedClientResponse) resolvedPreparedResponse {

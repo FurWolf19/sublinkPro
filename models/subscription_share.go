@@ -238,9 +238,17 @@ func (s *SubscriptionShare) Add() error {
 		return fmt.Errorf("token 已被使用，请更换")
 	}
 
+	requestedEnabled := s.Enabled
 	err := database.DB.Create(s).Error
 	if err != nil {
 		return err
+	}
+	// Enabled 带 gorm default:true，零值 false 会被 GORM 在 Create 时替换为默认值，
+	// 因此禁用状态必须在创建后显式写回。
+	if !requestedEnabled {
+		if err := database.DB.Model(&SubscriptionShare{}).Where("id = ?", s.ID).UpdateColumn("enabled", false).Error; err != nil {
+			return err
+		}
 	}
 	updated, err := refreshSubscriptionShareCache(s.ID)
 	if err != nil {

@@ -302,3 +302,30 @@ func assertShareNames(t *testing.T, shares []SubscriptionShare, expected []strin
 		}
 	}
 }
+
+func TestSubscriptionShareAddPersistsDisabledState(t *testing.T) {
+	setupSubscriptionShareTestDB(t)
+
+	share := &SubscriptionShare{SubscriptionID: 1, Name: "disabled-at-create", Token: "disabled-at-create-token", Enabled: false}
+	if err := share.Add(); err != nil {
+		t.Fatalf("add disabled share: %v", err)
+	}
+	if share.Enabled {
+		t.Fatal("returned share should stay disabled")
+	}
+
+	var stored SubscriptionShare
+	if err := database.DB.First(&stored, share.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if stored.Enabled {
+		t.Fatal("disabled state was overwritten by gorm default:true")
+	}
+	loaded, err := GetSubscriptionShareByToken(share.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.Enabled {
+		t.Fatal("cache still reports disabled share as enabled")
+	}
+}

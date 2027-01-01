@@ -1472,7 +1472,7 @@ func TestGetClientExpandedTargetMapsQuanxToQX(t *testing.T) {
 	}
 }
 
-func TestGetClientExpiredShareReturnsSyntheticClashNode(t *testing.T) {
+func TestGetClientExpiredShareReturnsForbidden(t *testing.T) {
 	setupClientsAPITestDB(t)
 	clashTemplatePath := writeTestClashTemplate(t)
 	surgeTemplatePath := writeTestSurgeTemplate(t)
@@ -1482,23 +1482,11 @@ func TestGetClientExpiredShareReturnsSyntheticClashNode(t *testing.T) {
 	recorder := performClientRequest(t, http.MethodGet, "/c/?token=expired-token&client=clash")
 	body := recorder.Body.String()
 
-	if !strings.Contains(body, "name: 订阅已过期") {
-		t.Fatalf("expected synthetic expired-share clash node, got %q", body)
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for expired share, got %d body=%q", recorder.Code, body)
 	}
-	if !strings.Contains(body, "type: ss") {
-		t.Fatalf("expected synthetic expired-share clash node to use ss type, got %q", body)
-	}
-	if !strings.Contains(body, "server: placeholder.invalid") {
-		t.Fatalf("expected synthetic expired-share clash node to use placeholder host, got %q", body)
-	}
-	if !strings.Contains(body, "- 订阅已过期") {
-		t.Fatalf("expected clash proxy group to reference synthetic node, got %q", body)
-	}
-	if !strings.Contains(recorder.Header().Get("Content-Disposition"), "expired-sub.yaml") {
-		t.Fatalf("expected expired share to keep original subscription envelope filename, got %q", recorder.Header().Get("Content-Disposition"))
-	}
-	if got := recorder.Header().Get("Content-Type"); got != "text/plain; charset=utf-8" {
-		t.Fatalf("expected clash content type, got %q", got)
+	if strings.Contains(body, "Expired Node") || strings.Contains(body, "placeholder.invalid") || strings.Contains(body, "proxies:") {
+		t.Fatalf("expired share leaked subscription content: %q", body)
 	}
 }
 
@@ -1556,7 +1544,7 @@ func TestGetClientMissingSubscriptionReturnsSyntheticNode(t *testing.T) {
 	}
 }
 
-func TestGetClientExpiredSharePreservesSurgeEnvelopeWithSyntheticNode(t *testing.T) {
+func TestGetClientExpiredShareSurgeReturnsForbidden(t *testing.T) {
 	setupClientsAPITestDB(t)
 	clashTemplatePath := writeTestClashTemplate(t)
 	surgeTemplatePath := writeTestSurgeTemplate(t)
@@ -1564,17 +1552,12 @@ func TestGetClientExpiredSharePreservesSurgeEnvelopeWithSyntheticNode(t *testing
 	expireClientSubscriptionShare(t, "expired-surge-token")
 
 	recorder := performClientRequest(t, http.MethodGet, "/c/?token=expired-surge-token&client=surge")
-	body := recorder.Body.String()
-
-	if !strings.Contains(body, "订阅已过期 = ss, placeholder.invalid, 80") {
-		t.Fatalf("expected synthetic expired-share surge node, got %q", body)
-	}
-	if !strings.Contains(recorder.Header().Get("Content-Disposition"), "expired-surge-sub.conf") {
-		t.Fatalf("expected expired surge share to keep original subscription envelope filename, got %q", recorder.Header().Get("Content-Disposition"))
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for expired surge share, got %d body=%q", recorder.Code, recorder.Body.String())
 	}
 }
 
-func TestGetClientExpiredSharePreservesV2rayEnvelopeWithSyntheticNode(t *testing.T) {
+func TestGetClientExpiredShareV2rayReturnsForbidden(t *testing.T) {
 	setupClientsAPITestDB(t)
 	clashTemplatePath := writeTestClashTemplate(t)
 	surgeTemplatePath := writeTestSurgeTemplate(t)
@@ -1582,13 +1565,8 @@ func TestGetClientExpiredSharePreservesV2rayEnvelopeWithSyntheticNode(t *testing
 	expireClientSubscriptionShare(t, "expired-v2ray-token")
 
 	recorder := performClientRequest(t, http.MethodGet, "/c/?token=expired-v2ray-token&client=v2ray")
-	decoded := strings.TrimSpace(utils.Base64Decode(recorder.Body.String()))
-
-	if !strings.Contains(decoded, "ss://") || !strings.Contains(decoded, "#订阅已过期") {
-		t.Fatalf("expected synthetic expired-share v2ray node, got %q", decoded)
-	}
-	if !strings.Contains(recorder.Header().Get("Content-Disposition"), "expired-v2ray-sub.txt") {
-		t.Fatalf("expected expired v2ray share to keep original subscription envelope filename, got %q", recorder.Header().Get("Content-Disposition"))
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for expired v2ray share, got %d body=%q", recorder.Code, recorder.Body.String())
 	}
 }
 
@@ -1868,5 +1846,39 @@ func TestBuildPreparedMihomoYAMLPreservesRealityExtensions(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestGetClientDisabledShareReturnsForbiddenWithoutContent(t *testing.T) {
+	setupClientsAPITestDB(t)
+	clashTemplatePath := writeTestClashTemplate(t)
+	surgeTemplatePath := writeTestSurgeTemplate(t)
+	createClientSubscriptionFixture(t, clashTemplatePath, surgeTemplatePath, "disabled-sub", "disabled-token", "Disabled Node")
+
+	share, err := models.GetSubscriptionShareByToken("disabled-token")
+	if err != nil {
+		t.Fatalf("find share: %v", err)
+	}
+	if err := share.UpdateFields(map[string]any{"enabled": false}); err != nil {
+		t.Fatalf("disable share: %v", err)
+	}
+
+	for _, clientType := range []string{"clash", "surge", "v2ray", "uri"} {
+		recorder := performClientRequest(t, http.MethodGet, "/c/?token=disabled-token&client="+clientType)
+		body := recorder.Body.String()
+		if recorder.Code != http.StatusForbidden {
+			t.Fatalf("%s: expected 403 for disabled share, got %d body=%q", clientType, recorder.Code, body)
+		}
+		for _, marker := range []string{"Disabled Node", "placeholder.invalid", "ss://", "proxies:"} {
+			if strings.Contains(body, marker) {
+				t.Fatalf("%s: disabled share leaked %q: %q", clientType, marker, body)
+			}
+		}
+		if got := recorder.Header().Get("Content-Disposition"); got != "" {
+			t.Fatalf("%s: disabled share leaked Content-Disposition %q", clientType, got)
+		}
+		if got := recorder.Header().Get("subscription-userinfo"); got != "" {
+			t.Fatalf("%s: disabled share leaked subscription-userinfo %q", clientType, got)
+		}
 	}
 }
